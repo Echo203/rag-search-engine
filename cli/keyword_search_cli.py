@@ -4,6 +4,7 @@
 
 import argparse
 import json
+import string
 from typing import TypedDict
 
 
@@ -13,12 +14,21 @@ class mov(TypedDict):
     description: str
 
 
+def remove_punctuation(text: str):
+    translation = {}
+    for char in string.punctuation:
+        translation[char] = None
+    return text.translate(str.maketrans(translation))
+
+
 def search_for_title(movies: list[mov], title: str, max_result: int):
     results = []
     for movie in movies:
         if len(results) == 5:
             return results
-        if title.lower() in movie["title"].lower():
+        if remove_punctuation(title.lower()) in remove_punctuation(
+            movie["title"].lower()
+        ):
             results.append(movie)
     return results
 
