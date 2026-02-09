@@ -14,22 +14,37 @@ class mov(TypedDict):
     description: str
 
 
+def is_space(text: str):
+    return not text == " "
+
+
+def tokenize(text: str) -> list[str]:
+    splited_text: list[str] = text.split(" ")
+    result = list(filter(is_space, splited_text))
+    return result
+
+
 def remove_punctuation(text: str):
     translation = {}
     for char in string.punctuation:
         translation[char] = None
-    return text.translate(str.maketrans(translation))
+    result = text.translate(str.maketrans(translation))
+    return result
 
 
-def search_for_title(movies: list[mov], title: str, max_result: int):
+def process_text_to_tokens(text: str) -> list[str]:
+    return tokenize(remove_punctuation(text.lower()))
+
+
+def search_for_title(movies: list[mov], title: str):
     results = []
+    tokenized_searched_title = process_text_to_tokens(title)
     for movie in movies:
-        if len(results) == 5:
-            return results
-        if remove_punctuation(title.lower()) in remove_punctuation(
-            movie["title"].lower()
-        ):
-            results.append(movie)
+        tokenized_movie_title = process_text_to_tokens(movie["title"])
+        for word_in_query in tokenized_searched_title:
+            for word_in_current_title in tokenized_movie_title:
+                if word_in_query in word_in_current_title:
+                    results.append(movie)
     return results
 
 
@@ -48,10 +63,12 @@ def main() -> None:
     match args.command:
         case "search":
             print(f"Searching for: {args.query}")
-            results = search_for_title(db["movies"], args.query, 5)
+            results = search_for_title(db["movies"], args.query)
             results = sorted(results, key=lambda x: x["id"])
             i = 1
             for result in results:
+                if i > 5:
+                    break
                 print(f"{i}. {result['title']}")
                 i += 1
             pass
