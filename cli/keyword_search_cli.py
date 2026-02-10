@@ -6,12 +6,16 @@ import argparse
 import json
 import string
 from typing import TypedDict
+from nltk.stem import PorterStemmer
 
 
 class mov(TypedDict):
     id: int
     title: str
     description: str
+
+
+stopwords: list[str] = []
 
 
 def is_space(text: str):
@@ -36,15 +40,52 @@ def process_text_to_tokens(text: str) -> list[str]:
     return tokenize(remove_punctuation(text.lower()))
 
 
+def load_stop_words(file_path):
+    fp = open(file_path, "r")
+    stopwords = fp.read().splitlines()
+    return stopwords
+
+
+def remove_stop_words(query: list[str]) -> list[str]:
+    stop_words = load_stop_words("./data/stopwords.txt")
+    cleaned_tokens = []
+    for token in query:
+        if token not in stop_words:
+            cleaned_tokens.append(token)
+    return cleaned_tokens
+
+
+def stem_query(tokens: list[str]) -> list[str]:
+    stemmer = PorterStemmer()
+    stemmed_tokens = []
+    for token in tokens:
+        stemmed_tokens.append(stemmer.stem(token))
+
+    return stemmed_tokens
+
+
+def preprocess_query(query: str) -> list[str]:
+    tokenized_query = process_text_to_tokens(query)
+    cleaned_query = remove_stop_words(tokenized_query)
+    stemmed_clean_query = stem_query(cleaned_query)
+    return stemmed_clean_query
+
+
 def search_for_title(movies: list[mov], title: str):
     results = []
-    tokenized_searched_title = process_text_to_tokens(title)
+
+    tokenized_searched_title = preprocess_query(title)
     for movie in movies:
-        tokenized_movie_title = process_text_to_tokens(movie["title"])
+        found = False
+        tokenized_movie_title = preprocess_query(movie["title"])
         for word_in_query in tokenized_searched_title:
             for word_in_current_title in tokenized_movie_title:
                 if word_in_query in word_in_current_title:
+                    found = True
                     results.append(movie)
+                    break
+            if found:
+                break
     return results
 
 
@@ -69,7 +110,7 @@ def main() -> None:
             for result in results:
                 if i > 5:
                     break
-                print(f"{i}. {result['title']}")
+                print(f"{i}. {result['title']} with id: {result['id']}")
                 i += 1
             pass
         case _:
