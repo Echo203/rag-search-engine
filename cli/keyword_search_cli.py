@@ -4,6 +4,7 @@
 
 import argparse
 import json
+import math
 from typing import TypedDict
 import sys, pathlib
 
@@ -52,6 +53,9 @@ def main() -> None:
     search_parser.add_argument("doc_id", type=str, help="Document to look up in")
     search_parser.add_argument("query", type=str, help="Query to check")
 
+    search_parser = subparsers.add_parser("idf", help="Inverse Document Frequency")
+    search_parser.add_argument("query", type=str, help="Query to check")
+
     args = parser.parse_args()
 
     file_pointer = open("./data/movies.json")
@@ -73,13 +77,24 @@ def main() -> None:
             index = InvertedIndex()
             index.build()
             index.save()
+            pass
 
         case "tf":
             index = InvertedIndex()
             index.load()
-            frequency = index.get_tf(int(args.doc_id), args.query)
+            frequency = index.get_tf(args.doc_id, args.query)
             print(frequency)
             pass
+
+        case "idf":
+            query = args.query
+            inv_index = InvertedIndex()
+            inv_index.load()
+            indexes_of_docs = inv_index.docmap.keys()
+            counter = len(inv_index.index[query])
+
+            result = math.log((len(indexes_of_docs) + 1) / (counter + 1))
+            print(f"Inverse document frequency of '{query}': {result:.2f}")
 
         case _:
             parser.print_help()

@@ -39,10 +39,9 @@ class InvertedIndex:
 
     def get_tf(self, doc_id, term):
         tokenized_q = preprocess_query(term)
-        print(f"docid: {doc_id} term: {term}")
         if len(tokenized_q) != 1:
             raise Exception("Only one word allowed")
-        return self.term_frequencies[doc_id][tokenized_q[0]]
+        return self.term_frequencies[int(doc_id)][tokenized_q[0]]
 
     def build(self):
         file_pointer = open("./data/movies.json")

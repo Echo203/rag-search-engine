@@ -7,7 +7,8 @@ def is_space(text: str):
 
 
 def tokenize(text: str) -> list[str]:
-    splited_text: list[str] = text.split(" ")
+    text_no_new_lines = text.replace("\n", " ")
+    splited_text: list[str] = text_no_new_lines.split(" ")
     result = list(filter(is_space, splited_text))
     return result
 
