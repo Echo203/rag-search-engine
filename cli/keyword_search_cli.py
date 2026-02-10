@@ -46,6 +46,12 @@ def main() -> None:
 
     search_parser = subparsers.add_parser("build", help="Build inverted index")
 
+    search_parser = subparsers.add_parser(
+        "tf", help="Check term frequency in given movie id"
+    )
+    search_parser.add_argument("doc_id", type=str, help="Document to look up in")
+    search_parser.add_argument("query", type=str, help="Query to check")
+
     args = parser.parse_args()
 
     file_pointer = open("./data/movies.json")
@@ -67,6 +73,13 @@ def main() -> None:
             index = InvertedIndex()
             index.build()
             index.save()
+
+        case "tf":
+            index = InvertedIndex()
+            index.load()
+            frequency = index.get_tf(int(args.doc_id), args.query)
+            print(frequency)
+            pass
 
         case _:
             parser.print_help()
