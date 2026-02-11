@@ -1,4 +1,5 @@
 import json
+import math
 from collections import Counter
 from typing import TypedDict
 from pickle import dump, load
@@ -13,9 +14,14 @@ from helpers.preprocess_query import preprocess_query
 
 class InvertedIndex:
     def __init__(self):
+        # ID to set of tokens
         self.index = {}
+
+        # ID to full mov object
         self.docmap = {}
+
         # ID to Object.Counter
+        self.total_docs = 0
         self.term_frequencies = {}
 
     def __add_document(self, doc_id, text):
@@ -42,6 +48,13 @@ class InvertedIndex:
         if len(tokenized_q) != 1:
             raise Exception("Only one word allowed")
         return self.term_frequencies[int(doc_id)][tokenized_q[0]]
+
+    def get_bm25_idf(self, term: str) -> float:
+        token = preprocess_query(term)
+        if len(token) != 1:
+            raise Exception("Only one word allowed")
+        df = len(self.index[token[0]])
+        return math.log((self.total_docs - df + 0.5) / (df + 0.5) + 1)
 
     def build(self):
         file_pointer = open("./data/movies.json")
@@ -79,5 +92,6 @@ class InvertedIndex:
             self.index = load(file)
         with open(cache_docmap_path, "rb") as file:
             self.docmap = load(file)
+            self.total_docs = len(self.docmap.keys())
         with open(cache_tf_path, "rb") as file:
             self.term_frequencies = load(file)

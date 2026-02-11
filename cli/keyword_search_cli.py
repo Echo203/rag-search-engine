@@ -38,6 +38,12 @@ def search_for_title(movies: list[mov], title: str):
     return results
 
 
+def bm25_idf_command(term: str):
+    inv_index = InvertedIndex()
+    inv_index.load()
+    return inv_index.get_bm25_idf(term)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Keyword Search CLI")
     subparsers = parser.add_subparsers(dest="command", help="Available commands")
@@ -45,20 +51,27 @@ def main() -> None:
     search_parser = subparsers.add_parser("search", help="Search movies using BM25")
     search_parser.add_argument("query", type=str, help="Search query")
 
-    search_parser = subparsers.add_parser("build", help="Build inverted index")
+    build_parser = subparsers.add_parser("build", help="Build inverted index")
 
-    search_parser = subparsers.add_parser(
+    tf_parser = subparsers.add_parser(
         "tf", help="Check term frequency in given movie id"
     )
-    search_parser.add_argument("doc_id", type=str, help="Document to look up in")
-    search_parser.add_argument("query", type=str, help="Query to check")
+    tf_parser.add_argument("doc_id", type=str, help="Document to look up in")
+    tf_parser.add_argument("query", type=str, help="Query to check")
 
-    search_parser = subparsers.add_parser("idf", help="Inverse Document Frequency")
-    search_parser.add_argument("query", type=str, help="Query to check")
+    idf_parser = subparsers.add_parser("idf", help="Inverse Document Frequency")
+    idf_parser.add_argument("query", type=str, help="Query to check")
 
-    search_parser = subparsers.add_parser("tfidf", help="Inverse Document Frequency")
-    search_parser.add_argument("doc_id", type=str, help="Document to check in")
-    search_parser.add_argument("query", type=str, help="Query to check")
+    tfidf_parser = subparsers.add_parser("tfidf", help="Inverse Document Frequency")
+    tfidf_parser.add_argument("doc_id", type=str, help="Document to check in")
+    tfidf_parser.add_argument("query", type=str, help="Query to check")
+
+    bm25_idf_parser = subparsers.add_parser(
+        "bm25idf", help="Get BM25 IDF score for a given term"
+    )
+    bm25_idf_parser.add_argument(
+        "term", type=str, help="Term to get BM25 IDF score for"
+    )
 
     args = parser.parse_args()
 
@@ -114,6 +127,12 @@ def main() -> None:
             tf = inv_index.get_tf(doc_id, query)
             tf_idf = tf * idf
             print(f"TF-IDF score of '{query}' in document '{doc_id}': {tf_idf:.2f}")
+            pass
+
+        case "bm25idf":
+            term = args.term
+            bm25idf = bm25_idf_command(term)
+            print(f"BM25 IDF score of '{term}': {bm25idf:.2f}")
             pass
 
         case _:
