@@ -6,6 +6,8 @@ from pickle import dump, load
 from pathlib import Path
 from helpers.preprocess_query import preprocess_query
 
+from const import BM25_K1
+
 # class index(TypedDict):
 #     id: int
 #     title: str
@@ -55,6 +57,11 @@ class InvertedIndex:
             raise Exception("Only one word allowed")
         df = len(self.index[token[0]])
         return math.log((self.total_docs - df + 0.5) / (df + 0.5) + 1)
+
+    def get_bm25_tf(self, doc_id, term, k1=BM25_K1):
+        tf = self.get_tf(doc_id, term)
+        bm25_score = tf * (k1 + 1) / (tf + k1)
+        return bm25_score
 
     def build(self):
         file_pointer = open("./data/movies.json")

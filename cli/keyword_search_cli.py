@@ -8,9 +8,12 @@ import math
 from typing import TypedDict
 import sys, pathlib
 
+
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from helpers.preprocess_query import preprocess_query
 from classes.invertedindex import InvertedIndex
+
+from const import BM25_K1
 
 
 class mov(TypedDict):
@@ -44,6 +47,13 @@ def bm25_idf_command(term: str):
     return inv_index.get_bm25_idf(term)
 
 
+def bm25_tf_command(doc_id: str, term: str, k1: float = BM25_K1):
+    inv_index = InvertedIndex()
+    inv_index.load()
+    tf_index = inv_index.get_bm25_tf(doc_id, term, k1)
+    return tf_index
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Keyword Search CLI")
     subparsers = parser.add_subparsers(dest="command", help="Available commands")
@@ -65,6 +75,15 @@ def main() -> None:
     tfidf_parser = subparsers.add_parser("tfidf", help="Inverse Document Frequency")
     tfidf_parser.add_argument("doc_id", type=str, help="Document to check in")
     tfidf_parser.add_argument("query", type=str, help="Query to check")
+
+    bm25_tf_parser = subparsers.add_parser(
+        "bm25tf", help="Get BM25 TF score for a given document ID and term"
+    )
+    bm25_tf_parser.add_argument("doc_id", type=int, help="Document ID")
+    bm25_tf_parser.add_argument("term", type=str, help="Term to get BM25 TF score for")
+    bm25_tf_parser.add_argument(
+        "k1", type=float, nargs="?", default=BM25_K1, help="Tunable BM25 K1 parameter"
+    )
 
     bm25_idf_parser = subparsers.add_parser(
         "bm25idf", help="Get BM25 IDF score for a given term"
@@ -95,14 +114,12 @@ def main() -> None:
             index.build()
             index.save()
             pass
-
         case "tf":
             index = InvertedIndex()
             index.load()
             frequency = index.get_tf(args.doc_id, args.query)
             print(frequency)
             pass
-
         case "idf":
             query = args.query
             inv_index = InvertedIndex()
@@ -113,7 +130,6 @@ def main() -> None:
             result = math.log((len(indexes_of_docs) + 1) / (counter + 1))
             print(f"Inverse document frequency of '{query}': {result:.2f}")
             pass
-
         case "tfidf":
             inv_index = InvertedIndex()
             inv_index.load()
@@ -128,13 +144,18 @@ def main() -> None:
             tf_idf = tf * idf
             print(f"TF-IDF score of '{query}' in document '{doc_id}': {tf_idf:.2f}")
             pass
-
         case "bm25idf":
             term = args.term
             bm25idf = bm25_idf_command(term)
             print(f"BM25 IDF score of '{term}': {bm25idf:.2f}")
             pass
 
+        case "bm25tf":
+            id = args.doc_id
+            term = args.term
+
+            bm25tf = bm25_tf_command(args.doc_id, args.term, args.k1)
+            print(f"BM25 TF score of '{term}' in document '{id}': {bm25tf:.2f}")
         case _:
             parser.print_help()
 
