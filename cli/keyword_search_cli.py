@@ -11,7 +11,7 @@ import sys, pathlib
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from helpers.preprocess_query import preprocess_query
-from classes.invertedindex import InvertedIndex
+from lib.invertedindex import InvertedIndex
 
 from const import BM25_K1, BM25_B
 
