@@ -56,6 +56,10 @@ def main() -> None:
     search_parser = subparsers.add_parser("idf", help="Inverse Document Frequency")
     search_parser.add_argument("query", type=str, help="Query to check")
 
+    search_parser = subparsers.add_parser("tfidf", help="Inverse Document Frequency")
+    search_parser.add_argument("doc_id", type=str, help="Document to check in")
+    search_parser.add_argument("query", type=str, help="Query to check")
+
     args = parser.parse_args()
 
     file_pointer = open("./data/movies.json")
@@ -95,6 +99,22 @@ def main() -> None:
 
             result = math.log((len(indexes_of_docs) + 1) / (counter + 1))
             print(f"Inverse document frequency of '{query}': {result:.2f}")
+            pass
+
+        case "tfidf":
+            inv_index = InvertedIndex()
+            inv_index.load()
+            doc_id = args.doc_id
+            query = args.query
+
+            indexes_of_docs = inv_index.docmap.keys()
+            counter = len(inv_index.index[query])
+
+            idf = math.log((len(indexes_of_docs) + 1) / (counter + 1))
+            tf = inv_index.get_tf(doc_id, query)
+            tf_idf = tf * idf
+            print(f"TF-IDF score of '{query}' in document '{doc_id}': {tf_idf:.2f}")
+            pass
 
         case _:
             parser.print_help()
