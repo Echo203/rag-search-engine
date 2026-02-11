@@ -1,6 +1,6 @@
 import json
 import math
-from collections import Counter
+from collections import Counter, OrderedDict
 from typing import TypedDict
 from pickle import dump, load
 from pathlib import Path
@@ -76,13 +76,28 @@ class InvertedIndex:
         tf = self.get_tf(doc_id, term)
         avg_length = self.__get_avg_doc_length()
         length_norm = 1 - b + b * (self.doc_lengths[doc_id] / avg_length)
-        bm25_score = tf * (k1 + 1) / (tf + k1 * length_norm)
+        bm25_score = (tf * (k1 + 1)) / (tf + k1 * length_norm)
         return bm25_score
-    
-    def bm25(self, doc_id:str, term:str):
+
+    def bm25(self, doc_id: str, term: str):
         return self.get_bm25_tf(doc_id, term) * self.get_bm25_idf(term)
-    
-    
+
+    def bm25_search(self, query, limit):
+        tokenized_q = preprocess_query(query)
+        scores = {}
+        for index in self.docmap.keys():
+            total_bm25_score = 0
+            for token in tokenized_q:
+                total_bm25_score += self.bm25(index, token)
+
+            scores[index] = total_bm25_score
+        # Sort the diciotnary by bm25 score dsc
+        sorted_ids = sorted(scores.items(), key=lambda item: item[1], reverse=True)
+        results = OrderedDict()
+        for i in range(limit):
+            id, score = sorted_ids[i]
+            results[id] = score
+        return results
 
     def __get_avg_doc_length(self) -> float:
         length_total = 0.0

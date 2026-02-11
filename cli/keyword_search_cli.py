@@ -95,6 +95,14 @@ def main() -> None:
         "term", type=str, help="Term to get BM25 IDF score for"
     )
 
+    bm25search_parser = subparsers.add_parser(
+        "bm25search", help="Search movies using full BM25 scoring"
+    )
+    bm25search_parser.add_argument("query", type=str, help="Search query")
+    bm25search_parser.add_argument(
+        "limit", type=float, nargs="?", default=5, help="Limit results for search"
+    )
+
     args = parser.parse_args()
 
     file_pointer = open("./data/movies.json")
@@ -159,6 +167,22 @@ def main() -> None:
 
             bm25tf = bm25_tf_command(args.doc_id, args.term, args.k1)
             print(f"BM25 TF score of '{term}' in document '{id}': {bm25tf:.2f}")
+            pass
+
+        case "bm25search":
+            inv_index = InvertedIndex()
+            inv_index.load()
+            limit = args.limit
+            query = args.query
+            results = inv_index.bm25_search(query, limit)
+            counter = 1
+
+            for k, v in results.items():
+                print(
+                    f"{counter}. ({k}) {inv_index.docmap[k]['title']} - Score: {v:.4f}"
+                )
+                counter += 1
+            pass
         case _:
             parser.print_help()
 
