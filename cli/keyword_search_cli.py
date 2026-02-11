@@ -13,7 +13,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from helpers.preprocess_query import preprocess_query
 from classes.invertedindex import InvertedIndex
 
-from const import BM25_K1
+from const import BM25_K1, BM25_B
 
 
 class mov(TypedDict):
@@ -47,10 +47,10 @@ def bm25_idf_command(term: str):
     return inv_index.get_bm25_idf(term)
 
 
-def bm25_tf_command(doc_id: str, term: str, k1: float = BM25_K1):
+def bm25_tf_command(doc_id: str, term: str, k1: float = BM25_K1, b: float = BM25_B):
     inv_index = InvertedIndex()
     inv_index.load()
-    tf_index = inv_index.get_bm25_tf(doc_id, term, k1)
+    tf_index = inv_index.get_bm25_tf(doc_id, term, k1, b)
     return tf_index
 
 
@@ -83,6 +83,9 @@ def main() -> None:
     bm25_tf_parser.add_argument("term", type=str, help="Term to get BM25 TF score for")
     bm25_tf_parser.add_argument(
         "k1", type=float, nargs="?", default=BM25_K1, help="Tunable BM25 K1 parameter"
+    )
+    bm25_tf_parser.add_argument(
+        "b", type=float, nargs="?", default=BM25_B, help="Tunable BM25 b parameter"
     )
 
     bm25_idf_parser = subparsers.add_parser(
